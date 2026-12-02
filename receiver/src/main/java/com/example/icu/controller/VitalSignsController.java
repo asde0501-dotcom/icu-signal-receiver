@@ -36,7 +36,8 @@ public class VitalSignsController {
     }
 
     @GetMapping("/latest")
-    public List<VitalSigns> latest(@RequestParam String deviceId) {
-        return service.latestFor(deviceId);
+    public List<VitalSigns> latest(@RequestParam String deviceId,
+                                   @RequestParam(defaultValue = "" + VitalSignsService.DEFAULT_LATEST_LIMIT) int limit) {
+        return service.latestFor(deviceId, limit);
     }
 }

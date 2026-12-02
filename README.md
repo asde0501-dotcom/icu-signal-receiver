@@ -59,8 +59,10 @@ Spring Data JPA ── H2 database
 ```text
 POST /api/vital-signs
 GET  /api/vital-signs
-GET  /api/vital-signs/latest?deviceId=ICU-001
+GET  /api/vital-signs/latest?deviceId=ICU-001&limit=50
 ```
+
+`latest` 的 `limit` 可省略，預設 50 筆、最多 500 筆，依時間由新到舊排列。資料驗證失敗時 `POST` 會回傳 `400` 與錯誤訊息，例如 `{"error":"systolic must be between 60 and 260"}`。
 
 接收端啟動後可以直接試：
 
@@ -69,12 +71,12 @@ curl -X POST http://localhost:8080/api/vital-signs \
   -H "Content-Type: application/json" \
   -d '{"deviceId":"ICU-001","systolic":118,"diastolic":76,"pulse":72,"heartRate":71}'
 
-curl "http://localhost:8080/api/vital-signs/latest?deviceId=ICU-001"
+curl "http://localhost:8080/api/vital-signs/latest?deviceId=ICU-001&limit=10"
 ```
 
 ## 資料驗證
 
-進入資料庫之前會先檢查，超出範圍的資料會被拒絕：
+進入資料庫之前會先檢查，超出範圍的資料會被拒絕（REST 回傳 400，TCP 端會略過該筆並繼續處理後面的資料）：
 
 | 欄位 | 範圍 |
 | --- | --- |
@@ -86,10 +88,11 @@ curl "http://localhost:8080/api/vital-signs/latest?deviceId=ICU-001"
 
 ## 測試
 
-`TcpVitalSignsServerIntegrationTest` 會啟動隨機 TCP 連接埠，建立真實 socket 連線、送出 JSON，並驗證後端資料庫已正確儲存內容。
+- `TcpVitalSignsServerIntegrationTest`：啟動隨機 TCP 連接埠，建立真實 socket 連線、送出 JSON，並驗證後端資料庫已正確儲存內容。
+- `VitalSignsControllerTest`：用 MockMvc 驗證 `POST` 成功回 201、數值超出範圍回 400，以及 `latest` 的 `limit` 與排序。
+- `VitalSignsPayloadTest`：資料驗證規則的單元測試（含邊界值）。
 
 ## 目前限制
 
 - 使用 H2 記憶體資料庫，服務重啟後資料會清空；要保留資料需改接 MySQL 或 PostgreSQL。
 - REST API 與 TCP 接收端都沒有身分驗證，TCP 預設綁定 `0.0.0.0`，目前只適合在本機或內網示範。
-- 查詢最新資料固定回傳最近 50 筆，尚未支援自訂筆數。
