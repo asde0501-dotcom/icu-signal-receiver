@@ -62,6 +62,34 @@ GET  /api/vital-signs
 GET  /api/vital-signs/latest?deviceId=ICU-001
 ```
 
+接收端啟動後可以直接試：
+
+```bash
+curl -X POST http://localhost:8080/api/vital-signs \
+  -H "Content-Type: application/json" \
+  -d '{"deviceId":"ICU-001","systolic":118,"diastolic":76,"pulse":72,"heartRate":71}'
+
+curl "http://localhost:8080/api/vital-signs/latest?deviceId=ICU-001"
+```
+
+## 資料驗證
+
+進入資料庫之前會先檢查，超出範圍的資料會被拒絕：
+
+| 欄位 | 範圍 |
+| --- | --- |
+| `deviceId` | 必填，不可空白 |
+| `systolic`（收縮壓） | 60 – 260 |
+| `diastolic`（舒張壓） | 30 – 160，且必須小於收縮壓 |
+| `pulse`（脈搏） | 20 – 250 |
+| `heartRate`（心率） | 20 – 250 |
+
 ## 測試
 
 `TcpVitalSignsServerIntegrationTest` 會啟動隨機 TCP 連接埠，建立真實 socket 連線、送出 JSON，並驗證後端資料庫已正確儲存內容。
+
+## 目前限制
+
+- 使用 H2 記憶體資料庫，服務重啟後資料會清空；要保留資料需改接 MySQL 或 PostgreSQL。
+- REST API 與 TCP 接收端都沒有身分驗證，TCP 預設綁定 `0.0.0.0`，目前只適合在本機或內網示範。
+- 查詢最新資料固定回傳最近 50 筆，尚未支援自訂筆數。
